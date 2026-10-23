@@ -194,10 +194,12 @@ async function runMcpRoundTrip() {
 
 async function runLiveTest() {
   if (process.env.LIVE !== '1') {
-    pass('live Census test skipped (set LIVE=1 to run)');
+    pass('live Census tests skipped (set LIVE=1 to run)');
     return;
   }
-  const { geographiesForPoint } = require(join(ROOT, 'server', 'census'));
+  const savedFixtureRoot = process.env.CENSUS_FIXTURE_ROOT;
+  delete process.env.CENSUS_FIXTURE_ROOT;
+  const { geographiesForPoint, districtInfo } = require(join(ROOT, 'server', 'census'));
   try {
     const out = await geographiesForPoint(38.8987, -77.0352);
     assert.ok(out.districts.unified.length >= 1);
@@ -205,6 +207,23 @@ async function runLiveTest() {
     pass('live district_for_point against Census Geocoder');
   } catch (err) {
     fail('live district_for_point', err);
+  }
+  try {
+    const info = await districtInfo('0634410');
+    assert.strictEqual(info.found, true);
+    assert.ok(info.districts.some((d) => d.layer === 'unified'));
+    const unified = info.districts.find((d) => d.layer === 'unified');
+    assert.strictEqual(unified.leaid, '0634410');
+    assert.strictEqual(unified.name, 'San Francisco Unified School District');
+    assert.strictEqual(unified.district_code, '34410');
+    assert.strictEqual(unified.low_grade, 'KG');
+    assert.strictEqual(unified.high_grade, '12');
+    pass('live district_info against TIGERweb');
+  } catch (err) {
+    fail('live district_info', err);
+  } finally {
+    if (savedFixtureRoot === undefined) delete process.env.CENSUS_FIXTURE_ROOT;
+    else process.env.CENSUS_FIXTURE_ROOT = savedFixtureRoot;
   }
 }
 

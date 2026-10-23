@@ -11,6 +11,7 @@ const {
   parseTigerDistrict,
   DISCLAIMER,
 } = require('../server/districts');
+const { outFieldsForLayer, featuresFromTigerQuery } = require('../server/census');
 
 const FIXTURES = join(__dirname, 'fixtures');
 
@@ -116,6 +117,35 @@ run('mcp.json paths and cwd use CURSOR_PLUGIN_ROOT', () => {
   assert.strictEqual(server.command, 'node');
   assert.deepStrictEqual(server.args, ['${CURSOR_PLUGIN_ROOT}/server/mcp-server.js']);
   assert.strictEqual(server.cwd, '${CURSOR_PLUGIN_ROOT}');
+});
+
+run('district_info outFields request only the code field that layer publishes', () => {
+  const rejectedTogether = ['SDUNI', 'SDELM', 'SDSEC'];
+  const expectedCode = {
+    unified: 'SDUNI',
+    elementary: 'SDELM',
+    secondary: 'SDSEC',
+  };
+  for (const [layer, code] of Object.entries(expectedCode)) {
+    const fields = outFieldsForLayer(layer).split(',');
+    assert.ok(fields.includes(code), `${layer} must request ${code}`);
+    for (const other of rejectedTogether) {
+      if (other === code) continue;
+      assert.ok(!fields.includes(other), `${layer} must not request ${other}`);
+    }
+    assert.ok(fields.includes('GEOID'));
+    assert.ok(fields.includes('NAME'));
+  }
+});
+
+run('a rejected TIGERweb outFields response is not treated as no district', () => {
+  assert.throws(
+    () =>
+      featuresFromTigerQuery('unified', {
+        error: { code: 400, message: 'Failed to execute query.', details: [] },
+      }),
+    /TIGERweb unified query failed: Failed to execute query\./,
+  );
 });
 
 run('parseTigerDistrict maps unified SDUNI from GEOID suffix when absent', () => {
