@@ -29,8 +29,7 @@ function runUnitTests() {
 }
 
 function encodeMessage(obj) {
-  const json = JSON.stringify(obj);
-  return `Content-Length: ${Buffer.byteLength(json, 'utf8')}\r\n\r\n${json}`;
+  return `${JSON.stringify(obj)}\n`;
 }
 
 function createMcpClient(env) {
@@ -39,25 +38,18 @@ function createMcpClient(env) {
     stdio: ['pipe', 'pipe', 'pipe'],
   });
 
-  let buffer = Buffer.alloc(0);
+  let buffer = '';
   const pending = new Map();
 
   function flush() {
-    while (true) {
-      const headerEnd = buffer.indexOf('\r\n\r\n');
-      if (headerEnd === -1) return;
-      const headerText = buffer.slice(0, headerEnd).toString('utf8');
-      const match = /Content-Length:\s*(\d+)/i.exec(headerText);
-      if (!match) {
-        buffer = buffer.slice(headerEnd + 4);
-        continue;
+    const lines = buffer.split('\n');
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      if (/Content-Length/i.test(line)) {
+        throw new Error(`unexpected Content-Length frame: ${line}`);
       }
-      const length = parseInt(match[1], 10);
-      const bodyStart = headerEnd + 4;
-      if (buffer.length < bodyStart + length) return;
-      const body = buffer.slice(bodyStart, bodyStart + length).toString('utf8');
-      buffer = buffer.slice(bodyStart + length);
-      const msg = JSON.parse(body);
+      const msg = JSON.parse(line);
       if (msg.id === undefined) continue;
       const resolve = pending.get(msg.id);
       if (resolve) {
@@ -68,7 +60,7 @@ function createMcpClient(env) {
   }
 
   child.stdout.on('data', (chunk) => {
-    buffer = Buffer.concat([buffer, chunk]);
+    buffer += chunk.toString('utf8');
     flush();
   });
 
@@ -96,6 +88,49 @@ function createMcpClient(env) {
   }
 
   return { request, close, child };
+}
+
+async function runInitializeAndToolsList() {
+  const client = createMcpClient({});
+  try {
+    const init = await client.request({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: {
+        protocolVersion: '2024-11-05',
+        capabilities: {},
+        clientInfo: { name: 'prove', version: '0.1.0' },
+      },
+    });
+    assert.strictEqual(init.jsonrpc, '2.0');
+    assert.strictEqual(init.id, 1);
+    assert.ok(init.result, 'initialize reply must include result');
+    assert.strictEqual(init.result.protocolVersion, '2024-11-05');
+    assert.deepStrictEqual(init.result.capabilities, { tools: {} });
+    assert.strictEqual(init.result.serverInfo.name, 'school-district-lookup');
+    assert.strictEqual(init.result.serverInfo.version, '0.1.0');
+
+    const tools = await client.request({
+      jsonrpc: '2.0',
+      id: 2,
+      method: 'tools/list',
+      params: {},
+    });
+    assert.strictEqual(tools.jsonrpc, '2.0');
+    assert.strictEqual(tools.id, 2);
+    const names = tools.result.tools.map((t) => t.name).sort();
+    assert.deepStrictEqual(names, [
+      'district_for_address',
+      'district_for_point',
+      'district_info',
+    ]);
+    pass('spawned MCP initialize then tools/list');
+  } catch (err) {
+    fail('spawned MCP initialize then tools/list', err);
+  } finally {
+    client.close();
+  }
 }
 
 async function runMcpRoundTrip() {
@@ -149,7 +184,7 @@ async function runMcpRoundTrip() {
     console.log(JSON.stringify({ initialize: init, tools_list: tools, tools_call: point }, null, 2));
     console.log('--- end excerpt ---');
 
-    pass('MCP stdio round-trip (initialize, tools/list, tools/call)');
+    pass('MCP newline stdio round-trip (initialize, tools/list, tools/call)');
   } catch (err) {
     fail('MCP stdio round-trip', err);
   } finally {
@@ -181,6 +216,11 @@ async function main() {
     fail('unit fixture suite', new Error('unit tests failed'));
   }
 
+  const framing = await require(join(ROOT, 'test', 'newline-framing.test.js')).runNewlineFramingTest();
+  passed += framing.passed;
+  failed += framing.failed;
+
+  await runInitializeAndToolsList();
   await runMcpRoundTrip();
   await runLiveTest();
 
