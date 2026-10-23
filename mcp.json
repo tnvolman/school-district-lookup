@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "school-district": {
+      "command": "node",
+      "args": ["server/mcp-server.js"]
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "disclaimer": "district, not attendance zone; confirm with the district",
+  "source": {
+    "provider": "U.S. Census Bureau TIGERweb MapServer (Current)",
+    "documentation": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Current/MapServer",
+    "layers": {
+      "unified": 14,
+      "secondary": 16,
+      "elementary": 18
+    }
+  },
+  "leaid": "0634410",
+  "found": true,
+  "districts": [
+    {
+      "layer": "unified",
+      "leaid": "0634410",
+      "geoid": "0634410",
+      "state_fips": "06",
+      "name": "San Francisco Unified School District",
+      "basename": "San Francisco Unified School District",
+      "low_grade": "KG",
+      "high_grade": "12",
+      "district_type_code": null,
+      "functional_status": "E",
+      "lsadc": "00",
+      "mtfcc": null,
+      "district_code": "34410"
+    }
+  ]
+}
