@@ -101,6 +101,15 @@ run('normalizeLeaid validates seven digits', () => {
   assert.throws(() => normalizeLeaid('634410'));
 });
 
+run('plugin source is MIT and authored by Michael McClanahan', () => {
+  const license = readFileSync(join(__dirname, '..', 'LICENSE'), 'utf8');
+  assert.ok(license.startsWith('MIT License'));
+  assert.ok(license.includes('Copyright 2026 Michael McClanahan'));
+  const plugin = JSON.parse(readFileSync(join(__dirname, '..', 'plugin.json'), 'utf8'));
+  assert.deepStrictEqual(plugin.author, { name: 'Michael McClanahan' });
+  assert.strictEqual(plugin.license, 'MIT');
+});
+
 run('mcp.json paths and cwd use CURSOR_PLUGIN_ROOT', () => {
   const mcp = JSON.parse(readFileSync(join(__dirname, '..', 'mcp.json'), 'utf8'));
   const server = mcp.mcpServers['school-district'];
