@@ -31,13 +31,21 @@ This repository is an Agent Plugin. Root [`plugin.json`](./plugin.json) points `
 | `district_for_point` | `lat` and `lon` (WGS84 decimal degrees) | Census Geocoder `geographies/coordinates` |
 | `district_info` | 7-digit Census school-district GEOID | TIGERweb MapServer layers 14 (unified), 16 (secondary), and 18 (elementary) |
 
-## Example
+## Examples
 
-Question asked on 23 October 2026, with `CENSUS_FIXTURE_ROOT` unset:
+Both calls were made on 23 October 2026 with `CENSUS_FIXTURE_ROOT` unset. The arguments are the `tools/call` `arguments` object. The output is the JSON text the tool returned (`isError` was false).
 
-> Which public school district covers 1600 Pennsylvania Ave NW, Washington, DC 20500?
+### `district_for_address`
 
-`district_for_address` returned this payload (`isError` was false):
+Arguments:
+
+```json
+{
+  "address": "1600 Pennsylvania Ave NW, Washington, DC 20500"
+}
+```
+
+Output:
 
 ```json
 {
@@ -89,6 +97,54 @@ Question asked on 23 October 2026, with `CENSUS_FIXTURE_ROOT` unset:
 
 That match is the unified district **District of Columbia Public Schools**, GEOID `1100030`, low grade `PK`, high grade `12`. The elementary and secondary lists were empty.
 
+### `district_info`
+
+Arguments:
+
+```json
+{
+  "leaid": "0634410"
+}
+```
+
+Output:
+
+```json
+{
+  "disclaimer": "district, not attendance zone; confirm with the district",
+  "source": {
+    "provider": "U.S. Census Bureau TIGERweb MapServer (Current)",
+    "documentation": "https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Current/MapServer",
+    "layers": {
+      "unified": 14,
+      "secondary": 16,
+      "elementary": 18
+    }
+  },
+  "leaid": "0634410",
+  "found": true,
+  "districts": [
+    {
+      "layer": "unified",
+      "leaid": "0634410",
+      "geoid": "0634410",
+      "state_fips": "06",
+      "name": "San Francisco Unified School District",
+      "basename": "San Francisco Unified School District",
+      "low_grade": "KG",
+      "high_grade": "12",
+      "district_type_code": null,
+      "functional_status": "E",
+      "lsadc": "00",
+      "mtfcc": "G5420",
+      "district_code": "34410"
+    }
+  ]
+}
+```
+
+That GEOID is **San Francisco Unified School District**, low grade `KG`, high grade `12`. Layers 16 and 18 returned no feature for this id, so the list has only the unified district.
+
 ## Limits
 
 The tool returns the **school district**. It does not return the attendance zone or the assigned school. Confirm enrollment with the district. Every success and error payload includes `disclaimer`: `district, not attendance zone; confirm with the district`.
@@ -108,7 +164,7 @@ The tool returns the **school district**. It does not return the attendance zone
 node scripts/prove.js
 ```
 
-`scripts/prove.js` runs the unit fixtures and an MCP stdio round trip with no network. `LIVE=1 node scripts/prove.js` also calls the Geocoder.
+`scripts/prove.js` runs the unit fixtures and an MCP stdio round trip with no network. `LIVE=1 node scripts/prove.js` also calls the Geocoder and TIGERweb.
 
 ## Data sources and terms
 

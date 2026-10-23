@@ -102,6 +102,18 @@ run('normalizeLeaid validates seven digits', () => {
   assert.throws(() => normalizeLeaid('634410'));
 });
 
+run('README shows real tool arguments and captured output', () => {
+  const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes('"address": "1600 Pennsylvania Ave NW, Washington, DC 20500"'));
+  assert.ok(
+    readme.includes('"matched_address": "1600 PENNSYLVANIA AVE NW, WASHINGTON, DC, 20500"'),
+  );
+  assert.ok(readme.includes('"name": "District of Columbia Public Schools"'));
+  assert.ok(readme.includes('"leaid": "0634410"'));
+  assert.ok(readme.includes('"name": "San Francisco Unified School District"'));
+  assert.ok(readme.includes('"district_code": "34410"'));
+});
+
 run('plugin source is MIT and authored by Michael McClanahan', () => {
   const license = readFileSync(join(__dirname, '..', 'LICENSE'), 'utf8');
   assert.ok(license.startsWith('MIT License'));
