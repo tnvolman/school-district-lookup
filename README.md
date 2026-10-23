@@ -4,7 +4,7 @@ Look up which U.S. public school district contains a street address or a latitud
 
 ## Install in Cursor
 
-This repository is an Agent Plugin. Root [`plugin.json`](./plugin.json) points `skills` at `./skills/` and `mcpServers` at [`./mcp.json`](./mcp.json). The server is zero-dependency Node.js: it uses only the standard library (`https`, `fs`, `path`), there is no `package.json`, and there is nothing to `npm install`. It speaks MCP as a local stdio process (newline-terminated `Content-Length` frames on stdin and stdout). Checked with Node.js v22.23.4.
+This repository is an Agent Plugin. Root [`plugin.json`](./plugin.json) points `skills` at `./skills/` and `mcpServers` at [`./mcp.json`](./mcp.json). The server is zero-dependency Node.js: it uses only the standard library (`https`, `fs`, `path`, `readline`), there is no `package.json`, and there is nothing to `npm install`. It speaks MCP as a local stdio process (one JSON-RPC message per line on stdin and stdout). Checked with Node.js v22.23.4.
 
 1. Install Node.js so `node` is on your `PATH`.
 2. Clone this repository.

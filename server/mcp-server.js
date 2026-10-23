@@ -1,5 +1,6 @@
 'use strict';
 
+const readline = require('readline');
 const {
   geographiesForPoint,
   geographiesForAddress,
@@ -57,12 +58,8 @@ const TOOLS = [
   },
 ];
 
-let buffer = Buffer.alloc(0);
-
 function sendMessage(msg) {
-  const json = JSON.stringify(msg);
-  const header = `Content-Length: ${Buffer.byteLength(json, 'utf8')}\r\n\r\n`;
-  process.stdout.write(header + json);
+  process.stdout.write(`${JSON.stringify(msg)}\n`);
 }
 
 function handleRequest(req) {
@@ -102,8 +99,7 @@ function handleRequest(req) {
   if (method === 'tools/call') {
     const name = params?.name;
     const args = params?.arguments ?? {};
-    handleToolCall(id, name, args);
-    return;
+    return handleToolCall(id, name, args);
   }
 
   sendMessage({
@@ -158,39 +154,27 @@ async function handleToolCall(id, name, args) {
   }
 }
 
-function processBuffer() {
-  while (true) {
-    const headerEnd = buffer.indexOf('\r\n\r\n');
-    if (headerEnd === -1) return;
-
-    const headerText = buffer.slice(0, headerEnd).toString('utf8');
-    const match = /Content-Length:\s*(\d+)/i.exec(headerText);
-    if (!match) {
-      buffer = buffer.slice(headerEnd + 4);
-      continue;
-    }
-    const length = parseInt(match[1], 10);
-    const bodyStart = headerEnd + 4;
-    if (buffer.length < bodyStart + length) return;
-
-    const body = buffer.slice(bodyStart, bodyStart + length).toString('utf8');
-    buffer = buffer.slice(bodyStart + length);
-
+function main() {
+  const rl = readline.createInterface({ input: process.stdin, terminal: false });
+  rl.on('line', (line) => {
+    if (!line.trim()) return;
     let msg;
     try {
-      msg = JSON.parse(body);
+      msg = JSON.parse(line);
     } catch {
-      continue;
+      return;
     }
-    if (msg.method) {
-      handleRequest(msg);
-    }
-  }
+    if (!msg.method) return;
+    Promise.resolve(handleRequest(msg)).catch((err) => {
+      if (msg.id !== undefined) {
+        sendMessage({
+          jsonrpc: '2.0',
+          id: msg.id,
+          error: { code: -32603, message: err.message || String(err) },
+        });
+      }
+    });
+  });
 }
 
-process.stdin.on('data', (chunk) => {
-  buffer = Buffer.concat([buffer, chunk]);
-  processBuffer();
-});
-
-process.stdin.resume();
+main();
