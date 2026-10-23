@@ -102,6 +102,9 @@ function handleRequest(req) {
     return handleToolCall(id, name, args);
   }
 
+  // JSON-RPC notifications omit id and must not be answered.
+  if (id === undefined) return;
+
   sendMessage({
     jsonrpc: '2.0',
     id,
