@@ -65,6 +65,9 @@ function sendMessage(msg) {
 function handleRequest(req) {
   const { id, method, params } = req;
 
+  // JSON-RPC notifications omit id and must not be answered.
+  if (id === undefined) return;
+
   if (method === 'initialize') {
     sendMessage({
       jsonrpc: '2.0',
@@ -101,9 +104,6 @@ function handleRequest(req) {
     const args = params?.arguments ?? {};
     return handleToolCall(id, name, args);
   }
-
-  // JSON-RPC notifications omit id and must not be answered.
-  if (id === undefined) return;
 
   sendMessage({
     jsonrpc: '2.0',
