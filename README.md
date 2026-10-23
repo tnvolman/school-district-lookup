@@ -11,20 +11,19 @@ This repository is an Agent Plugin. Root [`plugin.json`](./plugin.json) points `
 3. Copy the clone to `~/.cursor/plugins/local/school-district-lookup`, including the root `plugin.json` and `mcp.json`. Cursor loads local plugins from that folder after a reload when local plugin imports are allowed. A symlink is loaded only when its target is also inside `~/.cursor/plugins/local`. A symlink to a checkout anywhere else is skipped.
 4. Run **Developer: Reload Window**. Open **Customize** and enable the `school-district` MCP server. On Enterprise, local imports stay off until an admin turns on **Allow Local Plugin Imports** under Dashboard → Settings → Security & Identity → Marketplace and Plugins.
 
-`mcp.json` starts the server like this:
+`mcp.json` starts the server like this. Cursor expands `${CURSOR_PLUGIN_ROOT}` to the plugin install directory in `args` and `cwd`:
 
 ```json
 {
   "mcpServers": {
     "school-district": {
       "command": "node",
-      "args": ["server/mcp-server.js"]
+      "args": ["${CURSOR_PLUGIN_ROOT}/server/mcp-server.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}"
     }
   }
 }
 ```
-
-The file does not set a working directory. If Cursor cannot find `server/mcp-server.js`, add the same server in your user or project MCP config and put the absolute path to `server/mcp-server.js` in `args`.
 
 | Tool | What you pass | What it calls |
 | --- | --- | --- |

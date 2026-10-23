@@ -101,6 +101,14 @@ run('normalizeLeaid validates seven digits', () => {
   assert.throws(() => normalizeLeaid('634410'));
 });
 
+run('mcp.json paths and cwd use CURSOR_PLUGIN_ROOT', () => {
+  const mcp = JSON.parse(readFileSync(join(__dirname, '..', 'mcp.json'), 'utf8'));
+  const server = mcp.mcpServers['school-district'];
+  assert.strictEqual(server.command, 'node');
+  assert.deepStrictEqual(server.args, ['${CURSOR_PLUGIN_ROOT}/server/mcp-server.js']);
+  assert.strictEqual(server.cwd, '${CURSOR_PLUGIN_ROOT}');
+});
+
 run('parseTigerDistrict maps unified SDUNI from GEOID suffix when absent', () => {
   const attrs = {
     GEOID: '0634410',

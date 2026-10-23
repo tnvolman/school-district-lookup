@@ -2,7 +2,8 @@
   "mcpServers": {
     "school-district": {
       "command": "node",
-      "args": ["server/mcp-server.js"]
+      "args": ["${CURSOR_PLUGIN_ROOT}/server/mcp-server.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}"
     }
   }
 }
