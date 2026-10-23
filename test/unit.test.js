@@ -11,6 +11,7 @@ const {
   parseTigerDistrict,
   DISCLAIMER,
 } = require('../server/districts');
+const { outFieldsForLayer, featuresFromTigerQuery } = require('../server/census');
 
 const FIXTURES = join(__dirname, 'fixtures');
 
@@ -99,6 +100,64 @@ run('normalizeDistrictRecord only maps observed Census fields', () => {
 run('normalizeLeaid validates seven digits', () => {
   assert.strictEqual(normalizeLeaid('0634410'), '0634410');
   assert.throws(() => normalizeLeaid('634410'));
+});
+
+run('README shows real tool arguments and captured output', () => {
+  const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes('"address": "1600 Pennsylvania Ave NW, Washington, DC 20500"'));
+  assert.ok(
+    readme.includes('"matched_address": "1600 PENNSYLVANIA AVE NW, WASHINGTON, DC, 20500"'),
+  );
+  assert.ok(readme.includes('"name": "District of Columbia Public Schools"'));
+  assert.ok(readme.includes('"leaid": "0634410"'));
+  assert.ok(readme.includes('"name": "San Francisco Unified School District"'));
+  assert.ok(readme.includes('"district_code": "34410"'));
+});
+
+run('plugin source is MIT and authored by Michael McClanahan', () => {
+  const license = readFileSync(join(__dirname, '..', 'LICENSE'), 'utf8');
+  assert.ok(license.startsWith('MIT License'));
+  assert.ok(license.includes('Copyright 2026 Michael McClanahan'));
+  const plugin = JSON.parse(readFileSync(join(__dirname, '..', 'plugin.json'), 'utf8'));
+  assert.deepStrictEqual(plugin.author, { name: 'Michael McClanahan' });
+  assert.strictEqual(plugin.license, 'MIT');
+});
+
+run('mcp.json paths and cwd use CURSOR_PLUGIN_ROOT', () => {
+  const mcp = JSON.parse(readFileSync(join(__dirname, '..', 'mcp.json'), 'utf8'));
+  const server = mcp.mcpServers['school-district'];
+  assert.strictEqual(server.command, 'node');
+  assert.deepStrictEqual(server.args, ['${CURSOR_PLUGIN_ROOT}/server/mcp-server.js']);
+  assert.strictEqual(server.cwd, '${CURSOR_PLUGIN_ROOT}');
+});
+
+run('district_info outFields request only the code field that layer publishes', () => {
+  const rejectedTogether = ['SDUNI', 'SDELM', 'SDSEC'];
+  const expectedCode = {
+    unified: 'SDUNI',
+    elementary: 'SDELM',
+    secondary: 'SDSEC',
+  };
+  for (const [layer, code] of Object.entries(expectedCode)) {
+    const fields = outFieldsForLayer(layer).split(',');
+    assert.ok(fields.includes(code), `${layer} must request ${code}`);
+    for (const other of rejectedTogether) {
+      if (other === code) continue;
+      assert.ok(!fields.includes(other), `${layer} must not request ${other}`);
+    }
+    assert.ok(fields.includes('GEOID'));
+    assert.ok(fields.includes('NAME'));
+  }
+});
+
+run('a rejected TIGERweb outFields response is not treated as no district', () => {
+  assert.throws(
+    () =>
+      featuresFromTigerQuery('unified', {
+        error: { code: 400, message: 'Failed to execute query.', details: [] },
+      }),
+    /TIGERweb unified query failed: Failed to execute query\./,
+  );
 });
 
 run('parseTigerDistrict maps unified SDUNI from GEOID suffix when absent', () => {

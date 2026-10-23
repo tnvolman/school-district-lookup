@@ -3,6 +3,10 @@
   "displayName": "School District by Address",
   "version": "0.1.0",
   "description": "Look up US public school districts (unified, elementary, secondary) by address or coordinates using the free Census Geocoder and TIGERweb.",
+  "author": {
+    "name": "Michael McClanahan"
+  },
+  "license": "MIT",
   "skills": "./skills/",
   "mcpServers": "./mcp.json"
 }

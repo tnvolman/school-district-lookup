@@ -107,11 +107,39 @@ async function geographiesForAddress(address) {
   return parseAddressGeocoderResult(data.result);
 }
 
-async function queryTigerLayer(layerId, geoid) {
+// Each TIGERweb school-district layer publishes only its own code
+// (SDUNI, SDSEC, or SDELM). Requesting a code from another layer makes
+// the service reject the query with "Failed to execute query."
+const TIGER_OUT_FIELDS = {
+  unified: 'GEOID,STATE,NAME,BASENAME,LOGRADE,HIGRADE,SDUNI,SDTYP,FUNCSTAT,LSADC,MTFCC',
+  secondary: 'GEOID,STATE,NAME,BASENAME,LOGRADE,HIGRADE,SDSEC,SDTYP,FUNCSTAT,LSADC,MTFCC',
+  elementary: 'GEOID,STATE,NAME,BASENAME,LOGRADE,HIGRADE,SDELM,SDTYP,FUNCSTAT,LSADC,MTFCC',
+};
+
+function outFieldsForLayer(layerKey) {
+  const fields = TIGER_OUT_FIELDS[layerKey];
+  if (!fields) throw new Error(`unknown TIGERweb layer: ${layerKey}`);
+  return fields;
+}
+
+function featuresFromTigerQuery(layerKey, data) {
+  if (!data || typeof data !== 'object') {
+    throw new Error(`TIGERweb ${layerKey} query returned no JSON`);
+  }
+  if (data.error) {
+    const message = data.error.message || 'Failed to execute query.';
+    throw new Error(`TIGERweb ${layerKey} query failed: ${message}`);
+  }
+  if (!Array.isArray(data.features)) {
+    throw new Error(`TIGERweb ${layerKey} query returned no features array`);
+  }
+  return data.features;
+}
+
+async function queryTigerLayer(layerId, geoid, layerKey) {
   const q = new URLSearchParams({
     where: `GEOID='${geoid}'`,
-    outFields:
-      'GEOID,STATE,NAME,BASENAME,LOGRADE,HIGRADE,SDUNI,SDELM,SDSEC,SDTYP,FUNCSTAT,LSADC,MTFCC',
+    outFields: outFieldsForLayer(layerKey),
     returnGeometry: 'false',
     f: 'json',
   });
@@ -135,8 +163,8 @@ async function districtInfo(leaid) {
 
   const found = [];
   for (const { key, id } of layers) {
-    const data = await queryTigerLayer(id, geoid);
-    const features = data.features ?? [];
+    const data = await queryTigerLayer(id, geoid, key);
+    const features = featuresFromTigerQuery(key, data);
     for (const f of features) {
       const parsed = parseTigerDistrict(key, f.attributes);
       if (parsed) found.push(parsed);
@@ -159,4 +187,7 @@ module.exports = {
   districtInfo,
   httpsGetJson,
   readFixture,
+  outFieldsForLayer,
+  featuresFromTigerQuery,
+  TIGER_OUT_FIELDS,
 };
