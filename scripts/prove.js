@@ -239,6 +239,10 @@ async function main() {
   passed += framing.passed;
   failed += framing.failed;
 
+  const notifications = await require(join(ROOT, 'test', 'notifications.test.js')).runCancelledNotificationTest();
+  passed += notifications.passed;
+  failed += notifications.failed;
+
   await runInitializeAndToolsList();
   await runMcpRoundTrip();
   await runLiveTest();
