@@ -176,10 +176,10 @@ Checked 23 October 2026. Items marked **unverified** were not established from t
 | [TIGERweb `tigerWMS_Current` MapServer](https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/tigerWMS_Current/MapServer) | `district_info` queries layers 14, 16, and 18. A live read of the service on 23 October 2026 reported those IDs as Unified, Secondary, and Elementary School Districts, copyright text `Source: U.S. Census Bureau`, and the description "Census Current (2026) WMS Legal and Statistical Entities Web Map Service; January 1, 2026 vintage." | No separate TIGERweb terms page was found (**unverified** whether one exists). The [TIGER/Line Shapefiles Technical Documentation (2026), Chapter 1](https://www2.census.gov/geo/pdfs/maps-data/data/tiger/tgrshp2026/TGRSHP2026_TechDoc_Ch1.pdf) states that copyright protection is not available for a work of the United States Government under 17 U.S.C. § 105, asks users to cite the Census Bureau, disclaims positional and attribute accuracy, and says the boundaries are for statistical data collection and tabulation, not jurisdictional authority or legal land descriptions. TIGER/Line® is a Census Bureau trademark and may not be used in a proprietary product name. |
 | [NCES EDGE School District Boundaries](https://nces.ed.gov/programs/edge/Geographic/DistrictBoundaries) and the [data.gov dataset](https://catalog.data.gov/dataset/school-district-boundaries-current) | Not called. Background for the GEOID / LEAID relationship and for places reported as a single district. | The data.gov description says: "All information contained in this file is in the public domain." The same sentence is on the NCES ArcGIS school-district layer description. The catalog `license` field is [https://resources.data.gov/open-licenses/](https://resources.data.gov/open-licenses/), a federal open-license guidance page. That page says U.S. government works are in the U.S. public domain under 17 U.S.C. § 105. It is not a dataset-specific license instrument. The EDGE HTML page linked above does not itself state a license. |
 
-The plugin source is [MIT](./LICENSE), Copyright 2026 Michael McClanahan.
+The plugin source is [MIT](./LICENSE), Copyright (c) 2026 Michael McClanahan.
 
 ## Privacy
 
 See [PRIVACY.md](./PRIVACY.md). Addresses and coordinates you submit are sent to the Census Bureau. The server does not add an API key or a telemetry endpoint.
 
-Built by Michael McClanahan (@TNVOLMAN)
+Built by Michael McClanahan (@tnvolman)

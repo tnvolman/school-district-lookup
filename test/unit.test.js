@@ -117,9 +117,11 @@ run('README shows real tool arguments and captured output', () => {
 run('plugin source is MIT and authored by Michael McClanahan', () => {
   const license = readFileSync(join(__dirname, '..', 'LICENSE'), 'utf8');
   assert.ok(license.startsWith('MIT License'));
-  assert.ok(license.includes('Copyright 2026 Michael McClanahan'));
+  assert.ok(license.includes('Copyright (c) 2026 Michael McClanahan'));
   const plugin = JSON.parse(readFileSync(join(__dirname, '..', 'plugin.json'), 'utf8'));
-  assert.deepStrictEqual(plugin.author, { name: 'Michael McClanahan' });
+  assert.deepStrictEqual(plugin.author, { name: 'Michael McClanahan (@tnvolman)' });
+  const readme = readFileSync(join(__dirname, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes('Built by Michael McClanahan (@tnvolman)'));
   assert.strictEqual(plugin.license, 'MIT');
 });
 
